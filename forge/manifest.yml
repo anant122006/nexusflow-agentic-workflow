@@ -1,0 +1,14 @@
+modules:
+  jira:projectPage:
+    - key: nexusflow-release
+      resource: dashboard
+      title: NexusFlow Release Guardian
+resources:
+  - key: dashboard
+    path: dist
+permissions:
+  scopes:
+    - read:jira-work
+app:
+  runtime:
+    name: nodejs22.x
