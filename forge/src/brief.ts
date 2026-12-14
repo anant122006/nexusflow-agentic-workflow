@@ -1,6 +1,13 @@
+import { capacityPlan } from '../planner';
 import { analyze } from '../insights';
-import { assess, type Ticket, type Plan } from '../engine';
-export type Query = { projectId: string; versionId: string; resolve?: string; defer?: string };
+import { type Ticket, type Plan } from '../engine';
+export type Query = {
+  projectId: string;
+  versionId: string;
+  resolve?: string;
+  defer?: string;
+  fixBudget?: string;
+};
 export function briefing(rows: Ticket[], input: Query) {
   const plan: Plan = {};
   const keys = new Set(rows.filter((r) => !r.done).map((r) => r.key));
@@ -31,5 +38,11 @@ export function briefing(rows: Ticket[], input: Query) {
       openExamples: s.open.slice(0, 10).map((t) => t.key)
     };
   }
-  return { current: summary({}), simulation: Object.keys(plan).length ? summary(plan) : null };
+  const pick = capacityPlan(rows, Number(input.fixBudget ?? 2));
+  const { plan: unused, external, ...result } = pick;
+  return {
+    capacity: { ...result, external: external.slice(0, 10) },
+    current: summary({}),
+    simulation: Object.keys(plan).length ? summary(plan) : null
+  };
 }

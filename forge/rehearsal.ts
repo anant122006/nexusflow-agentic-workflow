@@ -63,3 +63,37 @@ export function record(history: Event[], event: Event) {
   }
   return [event, ...history];
 }
+
+// Iterative DFS keeps deep dependency chains off the JavaScript call stack.
+// Return one real directed cycle, even when another component has an external root.
+export function cyclePath(links: Link[]) {
+  const edges = new Map<string, string[]>();
+  for (const { needs, key } of links) {
+    if (!edges.has(needs)) edges.set(needs, []);
+    edges.get(needs)!.push(key);
+  }
+  const seen = new Set<string>(),
+    active = new Map<string, number>();
+  for (const root of edges.keys()) {
+    if (seen.has(root)) continue;
+    const stack = [{ key: root, i: 0 }];
+    seen.add(root);
+    active.set(root, 0);
+    while (stack.length) {
+      const top = stack[stack.length - 1];
+      const target = edges.get(top.key)?.[top.i++];
+      if (target === undefined) {
+        active.delete(top.key);
+        stack.pop();
+        continue;
+      }
+      const start = active.get(target);
+      if (start !== undefined) return [...stack.slice(start).map((s) => s.key), target];
+      if (seen.has(target)) continue;
+      active.set(target, stack.length);
+      seen.add(target);
+      stack.push({ key: target, i: 0 });
+    }
+  }
+  return [];
+}

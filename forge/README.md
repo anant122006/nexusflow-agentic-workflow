@@ -6,6 +6,16 @@ Open a Jira project, pick an unreleased version and inspect open critical issues
 
 From this directory with Node 24 run `npm ci`, `npm test`, then `npm run dev`. The offline v1.0.0 example starts at 40% with KAN-1 blocking KAN-2. Select Dependency chain for an additional hypothetical KAN-3 → KAN-1 link. Choose a blocker to inspect downstream impact.
 
+Build a single-file offline demo with `npm run offline`. Open `offline/NexusFlow.html` directly. The offline command leaves the production Forge bundle in dist untouched.
+
+## Capacity planning
+
+Select Payments · 8 issues. Change Fix budget from 1 to 2 and compare the selected tickets. Preview fixes updates the scenario only. Undo preview restores the previous manual choices. Circular blockers shows an independent cycle and an external prerequisite. Neither can be fixed by inventing an available prerequisite.
+
+For up to 24 open tickets and 250 total tickets, NexusFlow compares every feasible nonempty set within the one-to-three-ticket budget. A ticket can be chosen only after its visible prerequisites have cleared. Rank by critical issues fixed, distinct tickets freed, blocking links cleared, then number of fixes. An issue freed during the sequence can be fixed later in the same sequence. Equivalent sets are explored once. Larger releases use a greedy next-step choice. The baseline is always the unchanged release. Manual assumptions never become evidence for a real approval.
+
+Run `npm test` to reproduce the planner oracle check. See [the review guide](REVIEW-GUIDE.md) for the demo, interview prompts and limits.
+
 ## Two-minute demo
 
 1. Defer KAN-1. Completion increases, but the prerequisite still blocks checkout.

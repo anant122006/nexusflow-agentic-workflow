@@ -1,5 +1,6 @@
+import { capacityPlan } from './planner';
 import { assess, type Ticket, type Plan } from './engine';
-import { impact } from './rehearsal';
+import { impact, cyclePath } from './rehearsal';
 export function analyze(rows: Ticket[], plan: Plan = {}) {
   const s = assess(rows, plan);
   const roots = Array.from(new Set(s.blocked.map((b) => b.needs)));
@@ -16,7 +17,15 @@ export function analyze(rows: Ticket[], plan: Plan = {}) {
           .join(', ') +
         '. Removing it from scope cannot clear this review.'
     );
-  if (first) {
+  const cycle = cyclePath(s.blocked);
+  if (cycle.length)
+    steps.push(
+      'Review the circular dependency: ' +
+        cycle.slice(0, 8).join(' → ') +
+        (cycle.length > 8 ? ' …' : '') +
+        '.'
+    );
+  if (first && !cycle.includes(first)) {
     const path = impact(s.blocked, first);
     const action = path.cycle
       ? 'Break the dependency cycle at '
@@ -63,7 +72,7 @@ export function analyze(rows: Ticket[], plan: Plan = {}) {
     level: !s.total ? 'Unknown' : s.status === 'Blocked' ? 'High' : s.open.length ? 'Review' : 'Low'
   };
 }
-export function report(version: string, rows: Ticket[], plan: Plan, demo: boolean) {
+export function report(version: string, rows: Ticket[], plan: Plan, demo: boolean, budget = 2) {
   const lines = [
     'NexusFlow | ' + version,
     demo ? 'OFFLINE SAMPLE' : 'Visible Jira issues only',
@@ -89,8 +98,14 @@ export function report(version: string, rows: Ticket[], plan: Plan, demo: boolea
       ...steps
     );
   }
+  const pick = capacityPlan(rows, budget);
   return [
     ...lines,
+    '',
+    'Capacity plan from current release · ' + budget + ' slots · ' + pick.method,
+    pick.order.length ? pick.order.join(' -> ') : 'No feasible fix',
+    pick.critical + ' critical fixed · ' + pick.unblocked + ' issues unblocked · ' + pick.status,
+    'Assumes equal effort and visible dependencies only.',
     '',
     'Issues and assumptions',
     ...rows.map(

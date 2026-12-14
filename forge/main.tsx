@@ -16,6 +16,8 @@ import { Review } from './Review';
 import { Theme, Breakdown, Graph, LiveReview, readLocal, storeLocal } from './Workspace';
 import { analyze } from './insights';
 import { record, snapshot, type Event } from './rehearsal';
+import { PlannerPanel } from './PlannerPanel';
+import { capacityPlan } from './planner';
 import './style.css';
 const demo = import.meta.env.DEV;
 const sample: Ticket[] = [
@@ -32,6 +34,27 @@ const sample: Ticket[] = [
   blockers: i === 1 ? ['KAN-1'] : []
 }));
 const chain = sample.map((row, i) => ({ ...row, blockers: i === 0 ? ['KAN-3'] : row.blockers }));
+const incident: Ticket[] = [
+  'Fix invoice rounding',
+  'Repair token refresh',
+  'Repair card authorization',
+  'Verify refunds',
+  'Test wallet checkout',
+  'Verify order history',
+  'Confirm webhooks',
+  'Run mobile smoke test'
+].map((title, i) => ({
+  title,
+  key: 'OPS-' + (i + 1),
+  done: i >= 6,
+  critical: i === 0 || i === 2,
+  blockers: i === 2 ? ['OPS-2'] : i === 3 || i === 4 ? ['OPS-3'] : []
+}));
+const cycle: Ticket[] = [
+  { ...sample[0], blockers: ['KAN-2'] },
+  sample[1],
+  { ...sample[2], blockers: ['EXT-9'] }
+];
 type Source = Awaited<ReturnType<typeof connect>>;
 function Card({ title, s }: { title: string; s: ReturnType<typeof assess> }) {
   const color = s.status === 'Blocked' ? 'red' : s.status === 'Checks passed' ? 'green' : 'neutral';
@@ -71,6 +94,16 @@ function Card({ title, s }: { title: string; s: ReturnType<typeof assess> }) {
   );
 }
 function App() {
+  const [budget, choose] = useState(2);
+  const [undo, backup] = useState<Plan>();
+  function changePlan(p: Plan) {
+    withdraw();
+    backup(plan);
+    set(p);
+    filterBy('All');
+    note('');
+  }
+
   const [source, setSource] = useState<Source>(),
     [id, select] = useState<string>(() => (demo ? readLocal('version', '1') : '')),
     [rows, show] = useState<Ticket[]>(),
@@ -87,9 +120,12 @@ function App() {
             project: '101',
             versions: [
               { id: '1', name: 'v1.0.0' },
-              { id: '2', name: 'Dependency chain' }
+              { id: '2', name: 'Dependency chain' },
+              { id: '3', name: 'Payments · 8 issues' },
+              { id: '4', name: 'Circular blockers' }
             ],
-            load: async (id) => (id === '1' ? sample : chain)
+            load: async (id) =>
+              ({ '1': sample, '2': chain, '3': incident, '4': cycle })[id] ?? sample
           }
         : await connect();
       if (active) {
@@ -142,6 +178,7 @@ function App() {
   }
   function reset() {
     withdraw();
+    backup(undefined);
     set({});
     note('');
     filterBy('All');
@@ -160,7 +197,9 @@ function App() {
     source?.project +
     ' and version ID ' +
     id +
-    '. Explain the current blockers and next steps.' +
+    '. Recommend an ordered plan for up to ' +
+    budget +
+    ' fixes using fixBudget. Explain remaining blockers.' +
     (keys('resolve').length ? ' Assume fixed: ' + keys('resolve').join(', ') + '.' : '') +
     (keys('defer').length ? ' Defer: ' + keys('defer').join(', ') + '.' : '');
   const visible = rows?.filter(
@@ -234,7 +273,14 @@ function App() {
                 className="primary"
                 onClick={async () => {
                   if (demo) {
-                    note('Local rules · ' + analyze(rows, plan).steps.join(' '));
+                    const suggestion = capacityPlan(rows, budget);
+                    note(
+                      'Local rules · ' +
+                        analyze(rows, plan).steps.join(' ') +
+                        (suggestion.order.length
+                          ? ' Suggested order from baseline: ' + suggestion.order.join(' → ') + '.'
+                          : '')
+                    );
                     return;
                   }
                   try {
@@ -254,7 +300,17 @@ function App() {
             <Graph links={after.blocked} plan={plan} />
             {hint && <p role="status">{hint}</p>}
           </aside>
-          <Breakdown rows={rows} plan={plan} version={version} demo={demo} />
+          <PlannerPanel
+            rows={rows}
+            plan={plan}
+            budget={budget}
+            choose={(n) => {
+              choose(n);
+              note('');
+            }}
+            apply={changePlan}
+          />
+          <Breakdown rows={rows} plan={plan} version={version} demo={demo} budget={budget} />
           <div className="panel">
             <header>
               <h2>Release scope</h2>
@@ -270,6 +326,19 @@ function App() {
                     </option>
                   ))}
                 </select>
+                {undo && (
+                  <button
+                    onClick={() => {
+                      withdraw();
+                      set(undo);
+                      backup(undefined);
+                      note('');
+                      filterBy('All');
+                    }}
+                  >
+                    Undo preview
+                  </button>
+                )}
                 <button disabled={!changes} onClick={reset}>
                   <RotateCcw /> Reset preview
                 </button>
@@ -301,6 +370,7 @@ function App() {
                     onChange={(e) => {
                       note('');
                       withdraw();
+                      backup(undefined);
                       set({ ...plan, [t.key]: e.target.value as Plan[string] });
                     }}
                   >

@@ -3,7 +3,7 @@ import { Moon, Sun, Download } from 'lucide-react';
 import { analyze, saveFile, report } from './insights';
 import { type Ticket, type Plan } from './engine';
 import { fingerprint, type Journal, type Step } from './ledger';
-import { impact } from './rehearsal';
+import { impact, cyclePath } from './rehearsal';
 export function readLocal<T>(key: string, fallback: T): T {
   try {
     return JSON.parse(localStorage.getItem('nf3:' + key) ?? 'null') ?? fallback;
@@ -39,11 +39,13 @@ export function Breakdown({
   rows,
   plan,
   version,
+  budget,
   demo
 }: {
   rows: Ticket[];
   plan: Plan;
   version: string;
+  budget: number;
   demo: boolean;
 }) {
   const { s, level, steps } = analyze(rows, plan);
@@ -63,7 +65,9 @@ export function Breakdown({
           </b>
         </span>
         <button
-          onClick={() => saveFile('NexusFlow-release.txt', report(version, rows, plan, demo))}
+          onClick={() =>
+            saveFile('NexusFlow-release.txt', report(version, rows, plan, demo, budget))
+          }
         >
           <Download />
           Export report
@@ -100,12 +104,14 @@ export function Graph({ links, plan }: { links: Links; plan: Plan }) {
   const [choice, focus] = useState('');
   const keys = Array.from(new Set(links.flatMap((l) => [l.needs, l.key])));
   if (!keys.length) return <p>All visible dependencies are clear.</p>;
+  const loop = cyclePath(links);
+  const inbound = new Set(links.map((l) => l.key));
   const k = keys.includes(choice)
     ? choice
-    : (keys.find((key) => !links.some((l) => l.key === key)) ?? keys[0]);
+    : (loop[0] ?? keys.find((key) => !inbound.has(key)) ?? keys[0]);
   const upstream = links.filter((l) => l.key === k).map((l) => l.needs);
   const downstream = links.filter((l) => l.needs === k).map((l) => l.key);
-  const { cycle, affected } = impact(links, k);
+  const { affected } = impact(links, k);
   const node = (key: string) => (
     <button key={key} aria-pressed={key === k} onClick={() => focus(key)}>
       {key}
@@ -122,6 +128,7 @@ export function Graph({ links, plan }: { links: Links; plan: Plan }) {
   }
   return (
     <div className="dependencies">
+      {loop.length > 0 && <p className="cycle">Circular dependency · {loop.join(' → ')}</p>}
       <div className="graph">
         <div>
           <small>Prerequisites</small>
@@ -144,9 +151,7 @@ export function Graph({ links, plan }: { links: Links; plan: Plan }) {
             <option key={key}>{key}</option>
           ))}
         </select>
-        <p aria-live="polite">
-          {cycle ? 'Circular dependency · ' : ''}Downstream impact · {affected.join(', ') || 'None'}
-        </p>
+        <p aria-live="polite">Downstream impact · {affected.join(', ') || 'None'}</p>
       </div>
     </div>
   );

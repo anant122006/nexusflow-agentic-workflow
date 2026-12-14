@@ -461,3 +461,114 @@ summary {
     margin-top: 10px;
   }
 }
+.planner {
+  background: linear-gradient(125deg, #effaf7, #fff 80%);
+  border-color: #aadbcf;
+}
+.planner .tools {
+  gap: 4px;
+}
+.planner .tools small {
+  margin-right: 6px;
+}
+.planner button[aria-pressed='true'],
+.planner .primary {
+  background: #126857;
+  color: white;
+  border-color: #126857;
+}
+.planner .primary:disabled {
+  opacity: 0.75;
+}
+.planner .primary:hover {
+  background: #125144;
+}
+.steps,
+.step {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.steps {
+  margin: 15px 0;
+}
+.step {
+  flex: 1 1 170px;
+  align-items: center;
+  flex-wrap: nowrap;
+}
+.step div {
+  background: white;
+  border: 1px solid #bcdbd3;
+  border-radius: 11px;
+  padding: 12px 16px;
+  flex: 1;
+  min-width: 0;
+}
+.step strong {
+  color: #126857;
+  letter-spacing: 0.02em;
+}
+.gain {
+  font-size: 15px;
+  font-weight: 650;
+}
+.planner p {
+  margin: 6px 0 12px;
+}
+.planner header:last-of-type > button:first-child {
+  font-size: 13px;
+  background: transparent;
+  border: 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  padding-left: 0;
+}
+.dark .planner {
+  background: linear-gradient(120deg, #153539, #152139);
+  border-color: #355f61;
+}
+.dark .step div {
+  background: #192d44;
+  border-color: #476c72;
+}
+.dark .step strong {
+  color: #8cedcd;
+}
+.dark .planner button[aria-pressed='true'],
+.dark .planner .primary {
+  background: #9ef2d7;
+  color: #113636;
+}
+:focus-visible {
+  outline: 3px solid #ad650c;
+  outline-offset: 4px;
+}
+.dark :focus-visible,
+aside :focus-visible {
+  outline-color: #ffca77;
+}
+@media (max-width: 680px) {
+  .steps {
+    flex-direction: column;
+  }
+  .step {
+    flex: auto;
+    flex-direction: column;
+  }
+  .step div {
+    width: 100%;
+  }
+  .step svg {
+    transform: rotate(90deg);
+  }
+}
+
+.dependencies .cycle {
+  background: #492f3c;
+  color: #ffdfbd;
+  border-left: 3px solid #ffb56b;
+  padding: 10px 15px;
+  margin-top: 14px;
+}

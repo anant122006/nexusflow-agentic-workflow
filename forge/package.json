@@ -5,7 +5,8 @@
   "scripts": {
     "build": "tsc --noEmit && vite build --base=./",
     "dev": "vite",
-    "test": "vitest run"
+    "test": "vitest run",
+    "offline": "node offline.mjs"
   },
   "dependencies": {
     "@forge/api": "^8.6.0",
