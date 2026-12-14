@@ -8,10 +8,22 @@ function run(command) {
   if (result.error) throw result.error;
   if (result.status !== 0) process.exit(result.status ?? 1);
 }
-run('npm ci');
+const [major, minor, patch] = process.versions.node.split('.').map(Number);
+const minimum = new Map([[22, [23, 4]], [24, [22, 1]]]).get(major);
+if (!minimum || minor < minimum[0] || (minor === minimum[0] && patch < minimum[1])) {
+  console.error('Forge needs Node 22.23.4+ (22.x) or 24.22.1+ (24.x). From the repo root run:');
+  console.error('npm.cmd exec --yes --package=node@24.24.0 --package=npm@11.21.3 -- node forge/setup.mjs');
+  process.exit(1);
+}
+console.log('Forge setup using ' + process.version);
+run('npm ci --include=dev');
 run('npm test');
 run('npm run build');
-const cli = 'npx --yes @forge/cli@16.1.0 ';
+if (process.argv.includes('--check')) process.exit(0);
+// Do not forward the outer npm exec package list or consent into Forge.
+delete process.env.npm_config_package;
+delete process.env.npm_config_yes;
+const cli = 'npm exec --yes --package=@forge/cli@16.1.0 -- forge ';
 run(cli + 'login');
 if (!/^\s+id:\s*["\x27]?ari:cloud:ecosystem::app\//m.test(readFileSync('manifest.yml', 'utf8'))) {
   run(cli + 'register "NexusFlow Release Guardian"');

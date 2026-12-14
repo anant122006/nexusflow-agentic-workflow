@@ -19,6 +19,11 @@
     "@types/react-dom": "^18.3.7",
     "typescript": "^5.9.3",
     "vite": "^6.4.6",
-    "vitest": "^3.2.7"
+    "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "prosemirror-view": "1.42.3",
+    "glob": "14.0.6",
+    "css-what": "8.1.0"
   }
 }

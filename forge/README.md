@@ -6,6 +6,16 @@ Open a Jira project, pick an unreleased version and inspect open critical issues
 
 From this directory with Node 24 run `npm ci`, `npm test`, then `npm run dev`. In the sample, defer PAY-41 and observe a higher completion percentage with the release still blocked. Resolve PAY-41 instead, then PAY-42. The sample explanation uses local rules. Rovo requires the installed app.
 
+## Windows PowerShell with Node 25 installed
+
+From the repository root, use a temporary Node 24 runtime. This keeps your system version unchanged. Add `--check` after `setup.mjs` to stop after testing and building without logging in.
+
+```powershell
+npm.cmd exec --yes --package=node@24.24.0 --package=npm@11.21.3 -- node forge/setup.mjs
+```
+
+The Forge directory has its own Vite configuration and dependency lock. Installing the parent site is unnecessary. The overrides pin patched transitive dependencies for the Forge libraries. Recheck them when upgrading the libraries.
+
 ## First development install
 
 Use a Jira Cloud development site where you can install apps and use Rovo. From the repository root run `node forge/setup.mjs`. The script installs locked dependencies, tests, builds, runs Forge CLI login, registers the app if its ID is missing, lints, deploys to development and prompts for the Jira site. Enter credentials only in the official CLI. Review scope requests. Keep the resulting manifest app ID for future deployments. Do not register a second copy if the same app is already registered elsewhere.
