@@ -12,7 +12,9 @@ import {
 } from 'lucide-react';
 import { assess, type Ticket, type Plan } from './engine';
 import { connect, askAgent } from './jira';
-import { Dependencies, Review } from './Review';
+import { Review } from './Review';
+import { Theme, Breakdown, Graph, LiveReview, readLocal, storeLocal } from './Workspace';
+import { analyze } from './insights';
 import { record, snapshot, type Event } from './rehearsal';
 import './style.css';
 const demo = import.meta.env.DEV;
@@ -70,9 +72,9 @@ function Card({ title, s }: { title: string; s: ReturnType<typeof assess> }) {
 }
 function App() {
   const [source, setSource] = useState<Source>(),
-    [id, select] = useState(''),
+    [id, select] = useState<string>(() => (demo ? readLocal('version', '1') : '')),
     [rows, show] = useState<Ticket[]>(),
-    [plan, set] = useState<Plan>({}),
+    [plan, set] = useState<Plan>(() => (demo ? readLocal('plan', {}) : {})),
     [error, fail] = useState(''),
     [hint, note] = useState(''),
     [refresh, reload] = useState(0),
@@ -117,7 +119,14 @@ function App() {
       active = false;
     };
   }, [source, id]);
-  const [history, update] = useState<Event[]>([]);
+  const [history, update] = useState<Event[]>(() => (demo ? readLocal('events', []) : []));
+  const [saved, mark] = useState(true);
+  useEffect(() => {
+    if (demo && id)
+      mark(storeLocal('events', history) && storeLocal('version', id) && storeLocal('plan', plan));
+  }, [history, id, plan]);
+  const version = source?.versions.find((v) => v.id === id)?.name ?? id;
+
   const preview = snapshot(rows ?? [], plan);
   function act(step: Event['step']) {
     const event = {
@@ -163,10 +172,13 @@ function App() {
         <span>
           <Layers /> NexusFlow
         </span>
-        <small>
-          <LockKeyhole size={14} />
-          {demo ? 'Sample data' : 'Jira · Read only'}
-        </small>
+        <div className="tools">
+          <Theme />
+          <small>
+            <LockKeyhole size={14} />
+            {demo ? 'Sample data' : 'Jira · Read only'}
+          </small>
+        </div>
       </header>
       <header className="heading">
         <h1>Release rehearsal</h1>
@@ -222,14 +234,7 @@ function App() {
                 className="primary"
                 onClick={async () => {
                   if (demo) {
-                    note(
-                      'Sample mode · Rovo requires Jira. ' +
-                        (after.blocked.length
-                          ? 'Resolve the linked prerequisites before release.'
-                          : after.status === 'Review'
-                            ? 'Review remaining work.'
-                            : 'Preview verdict: ' + after.status)
-                    );
+                    note('Local rules · ' + analyze(rows, plan).steps.join(' '));
                     return;
                   }
                   try {
@@ -246,9 +251,10 @@ function App() {
                 {demo ? 'Explain preview' : 'Ask Rovo'}
               </button>
             </header>
-            <Dependencies links={after.blocked} plan={plan} />
+            <Graph links={after.blocked} plan={plan} />
             {hint && <p role="status">{hint}</p>}
           </aside>
+          <Breakdown rows={rows} plan={plan} version={version} demo={demo} />
           <div className="panel">
             <header>
               <h2>Release scope</h2>
@@ -306,6 +312,10 @@ function App() {
               </div>
             ))}
           </div>
+          {!saved && (
+            <p role="alert">Browser storage unavailable. Export history before leaving.</p>
+          )}
+          {!demo && <LiveReview key={id} rows={rows} versionId={id} changes={changes} />}
           {demo && <Review history={history} preview={preview} act={act} />}
           <footer>
             {changes} simulated changes · Jira stays unchanged. Refresh clears this preview.

@@ -5,6 +5,7 @@ type Issue = {
   key: string;
   fields: {
     summary: string;
+    updated?: string;
     priority?: { name: string };
     status: { statusCategory: { key: string } };
     issuelinks?: { type: { inward: string }; inwardIssue?: Related }[];
@@ -16,6 +17,7 @@ export function normalize({ key, fields: f }: Issue): Ticket {
   return {
     key,
     title: f.summary,
+    updated: f.updated,
     done: f.status.statusCategory.key === 'done',
     critical: /^(highest|critical|blocker)$/i.test(f.priority?.name ?? ''),
     blockers: f.issuelinks.flatMap((l) =>
@@ -41,7 +43,7 @@ export async function search(project: string, id: string, post: (body: string) =
     const page = await post(
       JSON.stringify({
         jql: 'project = ' + project + ' AND fixVersion = ' + id + ' ORDER BY key',
-        fields: ['summary', 'status', 'priority', 'issuelinks'],
+        fields: ['summary', 'updated', 'status', 'priority', 'issuelinks'],
         maxResults: 100,
         nextPageToken
       })

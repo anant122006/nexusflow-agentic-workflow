@@ -289,3 +289,175 @@ p[role='alert'] {
   background: #4541b8;
   color: white;
 }
+.graph {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) 10% minmax(0, 1fr) 10% minmax(0, 1fr);
+  margin: 20px 0 10px;
+}
+.graph div {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: #c7d4ec;
+  font-size: 13px;
+  text-align: center;
+}
+.graph small,
+.dependencies p {
+  color: #c3d4ee;
+}
+.graph button {
+  background: #314670;
+  color: white;
+  border: 1px solid #6c85b5;
+  justify-content: center;
+  width: 100%;
+  min-height: 42px;
+}
+.graph button[aria-pressed='true'] {
+  background: #aff4dc;
+  color: #073e38;
+  border-color: #aff4dc;
+}
+.graph button:hover {
+  border-color: #fff;
+  box-shadow: 0 0 0 3px #9beac443;
+}
+.flow {
+  width: 100%;
+  fill: #93efd7;
+}
+.flow path {
+  stroke: #93efd7;
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+  animation: trace 1.4s linear infinite;
+}
+@keyframes trace {
+  to {
+    stroke-dashoffset: -36;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flow path {
+    animation: none;
+  }
+}
+.dependencies p {
+  margin: 0;
+}
+.risks {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+.risks div {
+  padding: 12px;
+  background: #f3f6fc;
+  border-radius: 10px;
+}
+.risks strong {
+  font-size: 24px;
+}
+.advice {
+  margin: 14px 0 6px;
+}
+.advice strong {
+  margin-right: 6px;
+  color: #4636aa;
+}
+summary {
+  cursor: pointer;
+  color: #455576;
+  font-size: 14px;
+}
+.dark {
+  color-scheme: dark;
+}
+.dark body {
+  background: #0b1223;
+  color: #e5edff;
+}
+.dark article,
+.dark .panel,
+.dark select,
+.dark button {
+  background: #152139;
+  color: #eff4ff;
+  border-color: #354667;
+}
+.dark article + article {
+  background: linear-gradient(120deg, #1c2440, #292950);
+  border-color: #655fc0;
+}
+.dark aside {
+  background: #122842;
+  border-color: #3c5e80;
+}
+.dark .summary,
+.dark small,
+.dark footer,
+.dark summary {
+  color: #bfcee8;
+}
+.dark strong,
+.dark .done,
+.dark .brand svg {
+  color: #91edd4;
+}
+.dark .summary text {
+  fill: #eef4ff;
+}
+.dark .summary circle {
+  stroke: #424f73;
+}
+.dark .summary circle + circle {
+  stroke: #57dbc1;
+}
+.dark article + article circle + circle {
+  stroke: #ada1ff;
+}
+.dark .risks div,
+.dark code,
+.dark button:hover {
+  background: #233654;
+  color: #e1eaff;
+}
+.dark .row,
+.dark .brand,
+.dark .entry {
+  border-color: #354667;
+}
+.dark .critical,
+.dark .warning,
+.dark p[role='alert'] {
+  background: #502c30;
+  color: #ffccab;
+}
+.dark .primary {
+  background: #c7c3ff;
+  color: #19134d;
+}
+@media (max-width: 680px) {
+  .risks {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .graph {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .graph div {
+    width: 100%;
+  }
+  .flow {
+    transform: rotate(90deg);
+    height: 36px;
+    width: 36px;
+  }
+  .dependencies select {
+    margin-top: 10px;
+  }
+}

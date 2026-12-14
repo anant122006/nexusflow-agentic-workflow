@@ -1,47 +1,5 @@
-import { useState } from 'react';
-import { ArrowRight, Download, History } from 'lucide-react';
-import { impact, type Event } from './rehearsal';
-import type { Plan } from './engine';
-
-export function Dependencies({
-  links,
-  plan
-}: {
-  links: { key: string; needs: string }[];
-  plan: Plan;
-}) {
-  const [chosen, choose] = useState('');
-  const roots = Array.from(new Set(links.map((l) => l.needs)));
-  if (!roots.length) return null;
-  const selected = roots.includes(chosen) ? chosen : roots[0];
-  const risk = impact(links, selected);
-  return (
-    <div className="dependencies">
-      <div className="nodes">
-        {roots.map((k) => (
-          <button key={k} aria-pressed={k === selected} onClick={() => choose(k)}>
-            {k}
-            {plan[k] === 'defer' ? ' · Deferred' : ''}
-          </button>
-        ))}
-      </div>
-      <div className="edge">
-        <code>{selected}</code> {plan[selected] === 'defer' ? 'still blocks' : 'blocks'}{' '}
-        <ArrowRight />{' '}
-        {links
-          .filter((l) => l.needs === selected)
-          .map((l) => (
-            <code key={l.key}>{l.key}</code>
-          ))}
-      </div>
-      <p>
-        {risk.cycle ? 'Circular dependency detected. ' : ''}Downstream impact ·{' '}
-        {risk.affected.join(', ') || 'Self-link'}
-      </p>
-    </div>
-  );
-}
-
+import { Download, History } from 'lucide-react';
+import type { Event } from './rehearsal';
 export function Review({
   history,
   preview,
@@ -104,8 +62,8 @@ export function Review({
         )}
       </div>
       <small>
-        Editing a pending preview withdraws the request. Export before closing or reloading this
-        page.
+        Editing a pending preview withdraws the request. History stays in this browser when local
+        storage is available. Export a copy for your records.
       </small>
       {history.length > 0 && (
         <div aria-live="polite">
@@ -117,7 +75,7 @@ export function Review({
               <strong>{e.step}</strong> · {e.version} · {e.preview.score ?? '—'}% ·{' '}
               {e.preview.status}
               <small>
-                {new Date(e.time).toLocaleTimeString()} · {e.preview.changes}
+                {new Date(e.time).toLocaleString()} · {e.preview.changes}
               </small>
             </div>
           ))}

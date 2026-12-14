@@ -1,3 +1,4 @@
+import { analyze } from '../insights';
 import { assess, type Ticket, type Plan } from '../engine';
 export type Query = { projectId: string; versionId: string; resolve?: string; defer?: string };
 export function briefing(rows: Ticket[], input: Query) {
@@ -14,9 +15,12 @@ export function briefing(rows: Ticket[], input: Query) {
     }
   }
   function summary(p: Plan) {
-    const s = assess(rows, p);
+    const { s, steps, level } = analyze(rows, p);
     return {
       status: s.status,
+      risk: level,
+      recommendedActions: steps,
+      deferredCritical: s.deferred.slice(0, 10).map((t) => t.key),
       completionPercent: s.score,
       inScope: s.total,
       open: s.open.length,

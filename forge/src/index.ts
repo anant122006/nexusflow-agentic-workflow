@@ -1,7 +1,7 @@
 import api, { route } from '@forge/api';
 import { search, assertIds } from './search';
 import { briefing, type Query } from './brief';
-export async function checkRelease(input: Query) {
+export async function loadRelease(input: Query) {
   const { projectId, versionId } = input;
   assertIds(projectId, versionId);
   const user = api.asUser();
@@ -19,5 +19,8 @@ export async function checkRelease(input: Query) {
     if (!res.ok) throw Error('Jira search failed. Check your access and retry.');
     return res.json();
   });
-  return briefing(rows, input);
+  return rows;
+}
+export async function checkRelease(input: Query) {
+  return briefing(await loadRelease(input), input);
 }
