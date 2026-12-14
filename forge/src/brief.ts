@@ -1,0 +1,31 @@
+import { assess, type Ticket, type Plan } from '../engine';
+export type Query = { projectId: string; versionId: string; resolve?: string; defer?: string };
+export function briefing(rows: Ticket[], input: Query) {
+  const plan: Plan = {};
+  const keys = new Set(rows.filter((r) => !r.done).map((r) => r.key));
+  for (const action of ['resolve', 'defer'] as const) {
+    for (const key of (input[action] || '')
+      .toUpperCase()
+      .split(/[\s,]+/)
+      .filter(Boolean)) {
+      if (!keys.has(key) || plan[key])
+        throw Error('Use each open issue key in this version only once.');
+      plan[key] = action;
+    }
+  }
+  function summary(p: Plan) {
+    const s = assess(rows, p);
+    return {
+      status: s.status,
+      completionPercent: s.score,
+      inScope: s.total,
+      open: s.open.length,
+      criticalCount: s.critical.length,
+      blockingLinks: s.blocked.length,
+      criticalExamples: s.critical.slice(0, 10).map((t) => t.key),
+      dependencyExamples: s.blocked.slice(0, 10),
+      openExamples: s.open.slice(0, 10).map((t) => t.key)
+    };
+  }
+  return { current: summary({}), simulation: Object.keys(plan).length ? summary(plan) : null };
+}

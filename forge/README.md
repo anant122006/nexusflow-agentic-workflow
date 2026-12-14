@@ -1,7 +1,35 @@
 # NexusFlow Release Guardian
 
-From forge/ with Node 24 run npm ci, npm test, then npm run dev for the local sample. Use PAY-41 to compare deferring a payment fix with resolving it. Check PAY-42 next. Reset restores baseline.
+Open a Jira project, pick an unreleased version and inspect open critical issues and dependencies. Change an open issue to **Assume fixed** or **Defer**. A deferred payment fix still blocks checkout. Reset the preview to return to the original scope. Nothing writes to Jira.
 
-For Jira, run npm run build. With an authenticated Forge CLI, run forge register once for a new app to populate app.id, then forge lint, forge deploy and forge install on a development Jira site. Keep the registered ID for subsequent deploys. Open the project page with an unreleased fix version and linked issues. Verify pagination, issue visibility, permission errors and custom priority/link names before relying on results.
+## Try the sample locally
 
-The production build reads Jira as the current viewer. Sample data is development only. Preview changes are in memory. Completion is the fraction of in-scope tickets done rounded down. Open critical tickets and unresolved dependencies override completion. Only standard English labels are recognized. Missing or hidden issues may affect results. No write actions, Rovo, approval storage or release enforcement yet.
+From this directory with Node 24 run `npm ci`, `npm test`, then `npm run dev`. In the sample, defer PAY-41 and observe a higher completion percentage with the release still blocked. Resolve PAY-41 instead, then PAY-42. The sample explanation uses local rules. Rovo requires the installed app.
+
+## First development install
+
+Use a Jira Cloud development site where you can install apps and use Rovo. From the repository root run `node forge/setup.mjs`. The script installs locked dependencies, tests, builds, runs Forge CLI login, registers the app if its ID is missing, lints, deploys to development and prompts for the Jira site. Enter credentials only in the official CLI. Review scope requests. Keep the resulting manifest app ID for future deployments. Do not register a second copy if the same app is already registered elsewhere.
+
+For an existing installation, run these in the forge directory after signing in with the Forge CLI.
+
+```sh
+npm ci
+npm test
+npm run build
+forge lint -e development
+forge deploy -e development
+forge install --upgrade -e development -p Jira
+```
+
+## Live checks
+
+1. In a Jira project with issue linking enabled, assign an open Highest priority issue and another open issue to the same unreleased version. Link the first as blocking the second.
+2. Open NexusFlow Release Guardian from the project, select the version and verify both keys and the blocking direction. Defer the prerequisite. The link should remain.
+3. Click **Ask Rovo** and submit the draft. Compare its current and simulated issue counts with the dashboard. If chat cannot open, use the displayed prompt directly with the agent.
+4. Check Jira for unchanged statuses. Refresh to clear the plan and read Jira again. Compare with an account that has narrower visibility.
+
+## Interpretation and limits
+
+The dashboard reads Jira through Forge Bridge. The agent uses a GET action under the requesting user's permissions. Both use the same paginated search and deterministic checks. Agent results contain counts and up to ten examples per list. Issue summaries are excluded from the action response. Jira search can lag recent edits.
+
+Completion is the rounded-down fraction of in-scope issues marked done. It is not a probability. Empty scope has no score. A visible outstanding dependency or open critical issue blocks the release check, including when the prerequisite is outside the selected version. Only standard English “is blocked by” links and Highest, Critical or Blocker priorities are recognized. Hidden issues and custom labels can affect results. No release approval, audit storage or deployment enforcement is included.

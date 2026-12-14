@@ -1,7 +1,18 @@
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import {
+  Layers,
+  Sparkles,
+  ArrowRight,
+  RefreshCw,
+  LockKeyhole,
+  GitFork,
+  CircleCheck,
+  RotateCcw,
+  CircleAlert
+} from 'lucide-react';
 import { assess, type Ticket, type Plan } from './engine';
-import { connect } from './jira';
+import { connect, askAgent } from './jira';
 import './style.css';
 const demo = import.meta.env.DEV;
 const sample: Ticket[] = [
@@ -18,54 +29,81 @@ const sample: Ticket[] = [
   blockers: i === 1 ? ['PAY-41'] : []
 }));
 type Source = Awaited<ReturnType<typeof connect>>;
-function Card({ title, data }: { title: string; data: ReturnType<typeof assess> }) {
+function Card({ title, s }: { title: string; s: ReturnType<typeof assess> }) {
+  const color = s.status === 'Blocked' ? 'red' : s.status === 'Checks passed' ? 'green' : 'neutral';
   return (
     <article>
       <header>
-        {title}
-        <b>{data.status}</b>
+        <h2>{title}</h2>
+        <b className={color}>{s.status}</b>
       </header>
-      <strong>{data.score === null ? '—' : data.score + '%'}</strong> complete
-      <progress max="100" value={data.score ?? 0} />
-      <div>
-        {data.total} in scope · {data.critical.length} critical open · {data.blocked.length}{' '}
-        blocking links
+      <div className="summary">
+        <svg viewBox="0 0 100 100" width="98" height="98" aria-hidden="true">
+          <circle cx="50" cy="50" r="42" />
+          <circle
+            cx="50"
+            cy="50"
+            r="42"
+            pathLength="100"
+            strokeDasharray={(s.score ?? 0) + ' 100'}
+            transform="rotate(-90 50 50)"
+          />
+          <text x="50" y="56" textAnchor="middle">
+            {s.score === null ? '—' : s.score + '%'}
+          </text>
+        </svg>
+        <div>
+          <strong>
+            {s.total - s.open.length} of {s.total}
+          </strong>{' '}
+          complete
+          <br />
+          {s.critical.length} critical open
+          <br />
+          {s.blocked.length} blocking {s.blocked.length === 1 ? 'link' : 'links'}
+        </div>
       </div>
-      {data.blocked.map((b) => (
-        <p key={b.key + b.needs}>
-          {b.key} needs {b.needs}
-        </p>
-      ))}
     </article>
   );
 }
 function App() {
-  const [source, setSource] = useState<Source>();
-  const [id, select] = useState('');
-  const [rows, show] = useState<Ticket[]>();
-  const [plan, set] = useState<Plan>({});
-  const [error, fail] = useState('');
+  const [source, setSource] = useState<Source>(),
+    [id, select] = useState(''),
+    [rows, show] = useState<Ticket[]>(),
+    [plan, set] = useState<Plan>({}),
+    [error, fail] = useState(''),
+    [hint, note] = useState(''),
+    [refresh, reload] = useState(0),
+    [filter, filterBy] = useState('All');
   useEffect(() => {
-    (demo
-      ? Promise.resolve({ versions: [{ id: '1', name: 'Checkout 2.4' }], load: async () => sample })
-      : connect()
-    )
-      .then((s) => {
-        setSource(s);
-        select(s.versions[0]?.id ?? '');
-      })
-      .catch((e) => fail(String(e)));
-  }, []);
-  useEffect(() => {
-    if (!id || !source) return;
     let active = true;
-    show(undefined);
-    set({});
-    fail('');
+    async function init() {
+      const s: Source = demo
+        ? {
+            project: '101',
+            versions: [{ id: '1', name: 'Checkout 2.4' }],
+            load: async () => sample
+          }
+        : await connect();
+      if (active) {
+        select((old) => (s.versions.some((v) => v.id === old) ? old : (s.versions[0]?.id ?? '')));
+        setSource(s);
+      }
+    }
+    init().catch((e) => {
+      if (active) fail(String(e));
+    });
+    return () => {
+      active = false;
+    };
+  }, [refresh]);
+  useEffect(() => {
+    if (!source || !id) return;
+    let active = true;
     source
       .load(id)
-      .then((r) => {
-        if (active) show(r);
+      .then((data) => {
+        if (active) show(data);
       })
       .catch((e) => {
         if (active) fail(String(e));
@@ -73,75 +111,192 @@ function App() {
     return () => {
       active = false;
     };
-  }, [id, source]);
+  }, [source, id]);
+  function reset() {
+    set({});
+    note('');
+    filterBy('All');
+  }
+  function clear() {
+    reset();
+    show(undefined);
+    fail('');
+  }
+  const current = assess(rows ?? []),
+    after = assess(rows ?? [], plan);
+  const keys = (action: string) => Object.keys(plan).filter((key) => plan[key] === action);
+  const changes = keys('resolve').length + keys('defer').length;
+  const prompt =
+    'Check project ID ' +
+    source?.project +
+    ' and version ID ' +
+    id +
+    '. Explain the current blockers and next steps.' +
+    (keys('resolve').length ? ' Assume fixed: ' + keys('resolve').join(', ') + '.' : '') +
+    (keys('defer').length ? ' Defer: ' + keys('defer').join(', ') + '.' : '');
+  const visible = rows?.filter(
+    (t) => filter === 'All' || (filter === 'Open' ? !t.done : !!plan[t.key])
+  );
   return (
     <main>
-      <header>
-        <small>NEXUSFLOW / RELEASE GUARDIAN</small>
-        <b>{demo ? 'Sample data' : 'Jira · Read only'}</b>
+      <header className="brand">
+        <span>
+          <Layers /> NexusFlow
+        </span>
+        <small>
+          <LockKeyhole size={14} />
+          {demo ? 'Sample data' : 'Jira · Read only'}
+        </small>
       </header>
-      <h1>Release rehearsal</h1>
-      <p>
-        Preview scope changes without editing Jira. Completion counts done issues. Critical
-        priorities and blocking links are checked separately.
-      </p>
-      {error && <p role="alert">{error}</p>}
-      {source && !source.versions.length && (
-        <p>Create an unreleased version in this project to begin.</p>
-      )}
-      {id && (
-        <header>
-          <select aria-label="Version" value={id} onChange={(e) => select(e.target.value)}>
-            {source?.versions.map((v) => (
-              <option key={v.id} value={v.id}>
-                {v.name}
-              </option>
-            ))}
-          </select>
-          <button onClick={() => set({})}>Reset preview</button>
-        </header>
-      )}
-      {rows ? (
+      <header className="heading">
+        <h1>Release rehearsal</h1>
+        <div className="tools">
+          {id && source && (
+            <select
+              aria-label="Version"
+              value={id}
+              onChange={(e) => {
+                clear();
+                select(e.target.value);
+              }}
+            >
+              {source.versions.map((v) => (
+                <option key={v.id} value={v.id}>
+                  {v.name}
+                </option>
+              ))}
+            </select>
+          )}
+          <button
+            aria-label="Refresh release"
+            title="Reload Jira and clear preview"
+            onClick={() => {
+              clear();
+              setSource(undefined);
+              reload((r) => r + 1);
+            }}
+          >
+            <RefreshCw />
+          </button>
+        </div>
+      </header>
+      {error ? (
+        <p role="alert">{error}</p>
+      ) : source && !source.versions.length ? (
+        <p>No unreleased versions. Create one in Jira, then refresh.</p>
+      ) : !rows ? (
+        <p role="status">Loading release…</p>
+      ) : (
         <>
           <section aria-live="polite">
-            <Card title="Current release" data={assess(rows)} />
-            <Card title="What if…" data={assess(rows, plan)} />
+            <Card title="Current release" s={current} />
+            <Card title="What-if preview" s={after} />
           </section>
-          <h2>Release scope</h2>
-          {!rows.length && <p>No visible issues in this version.</p>}
-          {rows.map((r) => (
-            <header className="row" key={r.key}>
-              <div>
-                <small>
-                  {r.key} {r.critical ? ' · Critical' : ''}
-                </small>
-                <br />
-                {r.title}
-              </div>
-              {r.done ? (
-                'Done'
-              ) : (
-                <select
-                  aria-label={r.key}
-                  value={plan[r.key] ?? ''}
-                  onChange={(e) =>
-                    set({ ...plan, [r.key]: (e.target.value || undefined) as Plan[string] })
+          <aside>
+            <header>
+              <span>
+                <GitFork />{' '}
+                {after.blocked.length ? 'Blocking dependencies' : 'No visible blocking links'}
+              </span>
+              <button
+                className="primary"
+                onClick={async () => {
+                  if (demo) {
+                    note(
+                      'Sample mode · Rovo requires Jira. ' +
+                        (after.blocked.length
+                          ? 'Resolve the linked prerequisites before release.'
+                          : after.status === 'Review'
+                            ? 'Review remaining work.'
+                            : 'Preview verdict: ' + after.status)
+                    );
+                    return;
                   }
-                >
-                  <option value="">Keep open</option>
-                  <option value="resolve">Assume fixed</option>
-                  <option value="defer">Defer</option>
-                </select>
-              )}
+                  try {
+                    await askAgent(prompt);
+                    note('Review the prompt in Rovo chat.');
+                  } catch {
+                    note(
+                      'Open NexusFlow Release Guardian in Rovo and paste this prompt: ' + prompt
+                    );
+                  }
+                }}
+              >
+                <Sparkles />
+                {demo ? 'Explain preview' : 'Ask Rovo'}
+              </button>
             </header>
-          ))}
-          <p>
-            Based on visible issues and standard “is blocked by” links. Critical priorities include
-            Highest, Critical and Blocker. Check custom workflows separately.
-          </p>
+            {after.blocked.map((b) => (
+              <div className="edge" key={b.key + b.needs}>
+                <code>{b.needs}</code>{' '}
+                {plan[b.needs] === 'defer' ? 'deferred, still blocks' : 'blocks'} <ArrowRight />{' '}
+                <code>{b.key}</code>
+              </div>
+            ))}
+            {hint && <p role="status">{hint}</p>}
+          </aside>
+          <div className="panel">
+            <header>
+              <h2>Release scope</h2>
+              <div className="tools">
+                <select
+                  aria-label="Filter issues"
+                  value={filter}
+                  onChange={(e) => filterBy(e.target.value)}
+                >
+                  {['All', 'Open', 'Changed'].map((x) => (
+                    <option key={x} value={x}>
+                      {x} issues
+                    </option>
+                  ))}
+                </select>
+                <button disabled={!changes} onClick={reset}>
+                  <RotateCcw /> Reset preview
+                </button>
+              </div>
+            </header>
+            {!visible?.length && (
+              <p>{rows.length ? 'No matching issues.' : 'No visible issues in this version.'}</p>
+            )}
+            {visible?.map((t) => (
+              <div className="row" key={t.key}>
+                <code>{t.key}</code>
+                <div>
+                  {t.title}{' '}
+                  {t.critical && !t.done && (
+                    <small className="critical">
+                      <CircleAlert size={14} /> Critical
+                    </small>
+                  )}
+                </div>
+                {t.done ? (
+                  <span className="done">
+                    <CircleCheck />
+                    Done
+                  </span>
+                ) : (
+                  <select
+                    aria-label={t.key}
+                    value={plan[t.key] ?? ''}
+                    onChange={(e) => {
+                      note('');
+                      set({ ...plan, [t.key]: e.target.value as Plan[string] });
+                    }}
+                  >
+                    <option value="">Keep open</option>
+                    <option value="resolve">Assume fixed</option>
+                    <option value="defer">Defer</option>
+                  </select>
+                )}
+              </div>
+            ))}
+          </div>
+          <footer>
+            {changes} simulated changes · Jira stays unchanged. Refresh clears this preview.
+            Completion counts done issues in scope. Checks use visible issues, standard “is blocked
+            by” links and Highest, Critical or Blocker priorities.
+          </footer>
         </>
-      ) : (
-        !error && (!source || id) && <p>Loading release…</p>
       )}
     </main>
   );
