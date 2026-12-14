@@ -4,7 +4,16 @@ Open a Jira project, pick an unreleased version and inspect open critical issues
 
 ## Try the sample locally
 
-From this directory with Node 24 run `npm ci`, `npm test`, then `npm run dev`. In the sample, defer PAY-41 and observe a higher completion percentage with the release still blocked. Resolve PAY-41 instead, then PAY-42. The sample explanation uses local rules. Rovo requires the installed app.
+From this directory with Node 24 run `npm ci`, `npm test`, then `npm run dev`. The offline v1.0.0 example starts at 40% with KAN-1 blocking KAN-2. Select Dependency chain for an additional hypothetical KAN-3 → KAN-1 link. Choose a blocker to inspect downstream impact.
+
+## Two-minute demo
+
+1. Defer KAN-1. Completion increases, but the prerequisite still blocks checkout.
+2. Request review. Verify approval is disabled and reject the preview.
+3. Set KAN-1, KAN-2 and KAN-3 to Assume fixed. Request review and approve the preview.
+4. Export history before reloading. A pending request is withdrawn if the preview changes. Test a second scenario with a different version.
+
+Review is a single-browser simulation. The in-memory log is editable after export and has no authenticated reviewer identity. No approval is sent to Jira. The sample explanation uses local rules. Rovo requires the installed app.
 
 ## Windows PowerShell with Node 25 installed
 

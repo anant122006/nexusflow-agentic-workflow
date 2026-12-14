@@ -3,7 +3,6 @@ import { createRoot } from 'react-dom/client';
 import {
   Layers,
   Sparkles,
-  ArrowRight,
   RefreshCw,
   LockKeyhole,
   GitFork,
@@ -13,21 +12,24 @@ import {
 } from 'lucide-react';
 import { assess, type Ticket, type Plan } from './engine';
 import { connect, askAgent } from './jira';
+import { Dependencies, Review } from './Review';
+import { record, snapshot, type Event } from './rehearsal';
 import './style.css';
 const demo = import.meta.env.DEV;
 const sample: Ticket[] = [
-  'Fix duplicate payment',
-  'Verify checkout',
-  'Publish release notes',
-  'Review refund policy',
-  'Test receipt emails'
+  'Fix duplicate payment processing bug',
+  'Verify checkout functionality',
+  'Fix user authentication failure',
+  'Update API documentation',
+  'Test order confirmation emails'
 ].map((title, i) => ({
   title,
-  key: 'PAY-' + (41 + i),
-  done: i > 1,
-  critical: i === 0,
-  blockers: i === 1 ? ['PAY-41'] : []
+  key: 'KAN-' + (i + 1),
+  done: i >= 3,
+  critical: i === 0 || i === 2,
+  blockers: i === 1 ? ['KAN-1'] : []
 }));
+const chain = sample.map((row, i) => ({ ...row, blockers: i === 0 ? ['KAN-3'] : row.blockers }));
 type Source = Awaited<ReturnType<typeof connect>>;
 function Card({ title, s }: { title: string; s: ReturnType<typeof assess> }) {
   const color = s.status === 'Blocked' ? 'red' : s.status === 'Checks passed' ? 'green' : 'neutral';
@@ -81,8 +83,11 @@ function App() {
       const s: Source = demo
         ? {
             project: '101',
-            versions: [{ id: '1', name: 'Checkout 2.4' }],
-            load: async () => sample
+            versions: [
+              { id: '1', name: 'v1.0.0' },
+              { id: '2', name: 'Dependency chain' }
+            ],
+            load: async (id) => (id === '1' ? sample : chain)
           }
         : await connect();
       if (active) {
@@ -112,7 +117,22 @@ function App() {
       active = false;
     };
   }, [source, id]);
+  const [history, update] = useState<Event[]>([]);
+  const preview = snapshot(rows ?? [], plan);
+  function act(step: Event['step']) {
+    const event = {
+      step,
+      preview,
+      version: source?.versions.find((v) => v.id === id)?.name ?? id,
+      time: new Date().toISOString()
+    };
+    update((h) => record(h, event));
+  }
+  function withdraw() {
+    if (history[0]?.step === 'Requested') act('Withdrawn');
+  }
   function reset() {
+    withdraw();
     set({});
     note('');
     filterBy('All');
@@ -226,13 +246,7 @@ function App() {
                 {demo ? 'Explain preview' : 'Ask Rovo'}
               </button>
             </header>
-            {after.blocked.map((b) => (
-              <div className="edge" key={b.key + b.needs}>
-                <code>{b.needs}</code>{' '}
-                {plan[b.needs] === 'defer' ? 'deferred, still blocks' : 'blocks'} <ArrowRight />{' '}
-                <code>{b.key}</code>
-              </div>
-            ))}
+            <Dependencies links={after.blocked} plan={plan} />
             {hint && <p role="status">{hint}</p>}
           </aside>
           <div className="panel">
@@ -280,6 +294,7 @@ function App() {
                     value={plan[t.key] ?? ''}
                     onChange={(e) => {
                       note('');
+                      withdraw();
                       set({ ...plan, [t.key]: e.target.value as Plan[string] });
                     }}
                   >
@@ -291,6 +306,7 @@ function App() {
               </div>
             ))}
           </div>
+          {demo && <Review history={history} preview={preview} act={act} />}
           <footer>
             {changes} simulated changes · Jira stays unchanged. Refresh clears this preview.
             Completion counts done issues in scope. Checks use visible issues, standard “is blocked

@@ -251,3 +251,41 @@ p[role='alert'] {
     font-size: 16px;
   }
 }
+.nodes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 16px 0;
+}
+.nodes button {
+  background: #24375d;
+  color: #eef1fa;
+  border-color: #617190;
+}
+.nodes button[aria-pressed='true'] {
+  background: #c7f3e9;
+  color: #0e4743;
+}
+.dependencies p {
+  font-size: 14px;
+  margin-bottom: 0;
+  color: #cfddf8;
+}
+.review .warning {
+  color: #91410c;
+  background: #fff5e7;
+  padding: 12px;
+  border-radius: 8px;
+}
+.review .tools + small {
+  margin: 12px 0;
+}
+.entry {
+  border-top: 1px solid #dae3ec;
+  padding: 10px 0;
+  margin-top: 8px;
+}
+.review .primary {
+  background: #4541b8;
+  color: white;
+}
