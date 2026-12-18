@@ -82,3 +82,35 @@ it('filters released versions, checks membership and opens the registered agent'
     expect.objectContaining({ agentKey: 'nexusflow-guardian', prompt: 'test' })
   );
 });
+
+it('times out a stuck release list, ignores late data and allows a fresh connection', async () => {
+  vi.useFakeTimers();
+  try {
+    let finish!: (result: ReturnType<typeof reply>) => void;
+    requestJira.mockReturnValueOnce(new Promise((resolve) => { finish = resolve; }));
+    const pending = expect(connect()).rejects.toThrow(/Jira release list timed out/);
+    await vi.advanceTimersByTimeAsync(20_000);
+    await pending;
+    requestJira.mockResolvedValueOnce(reply([{ id: '34' }]));
+    const fresh = await connect();
+    finish(reply([{ id: '35' }]));
+    expect(fresh.versions).toEqual([{ id: '34' }]);
+    expect(vi.getTimerCount()).toBe(0);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it('stops waiting on a stalled search response body', async () => {
+  requestJira.mockResolvedValueOnce(reply([{ id: '34' }]));
+  const s = await connect();
+  vi.useFakeTimers();
+  try {
+    requestJira.mockResolvedValueOnce({ ok: true, json: () => new Promise(() => {}) });
+    const pending = expect(s.load('34')).rejects.toThrow(/Jira issue search timed out/);
+    await vi.advanceTimersByTimeAsync(20_000);
+    await pending;
+  } finally {
+    vi.useRealTimers();
+  }
+});

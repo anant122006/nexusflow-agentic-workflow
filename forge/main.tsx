@@ -188,6 +188,11 @@ function App() {
     show(undefined);
     fail('');
   }
+  function refreshRelease() {
+    clear();
+    setSource(undefined);
+    reload((r) => r + 1);
+  }
   const current = assess(rows ?? []),
     after = assess(rows ?? [], plan);
   const keys = (action: string) => Object.keys(plan).filter((key) => plan[key] === action);
@@ -241,18 +246,17 @@ function App() {
           <button
             aria-label="Refresh release"
             title="Reload Jira and clear preview"
-            onClick={() => {
-              clear();
-              setSource(undefined);
-              reload((r) => r + 1);
-            }}
+            onClick={refreshRelease}
           >
             <RefreshCw />
           </button>
         </div>
       </header>
       {error ? (
-        <p role="alert">{error}</p>
+        <section>
+          <p role="alert">{error}</p>
+          <button onClick={refreshRelease}>Retry release</button>
+        </section>
       ) : source && !source.versions.length ? (
         <p>No unreleased versions. Create one in Jira, then refresh.</p>
       ) : !rows ? (
