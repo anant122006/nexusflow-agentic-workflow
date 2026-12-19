@@ -1,3 +1,17 @@
+# NexusFlow Release Guardian
+
+**Codegeist 2026 · Apps for Software Teams · Built on Atlassian Forge**
+
+A payment bug moves out of scope. Completion jumps from 40% to 50%. Would you ship if checkout still depended on that fix?
+
+NexusFlow helps release managers compare proposed fixes against a Jira version before they change any tickets. Trace the blocker, choose a budget of one to three fixes, then export the assumptions behind the decision. A second person can review the actual snapshot.
+
+[Install and test in Jira](forge/REVIEW-GUIDE.md) · [Project story and Rovo entry](forge/SUBMISSION.md) · [Forge source and local setup](forge/README.md) · [Reproduce the demo checks](forge/release-demo.test.ts)
+
+The Codegeist app is in **`forge/`**. The original workflow project below is separate and is not required to run Release Guardian.
+
+---
+
 # ⚡ NexusFlow — Enterprise Agentic Workflow Automation Engine
 
 > **Problem Statement**: **PS01: Agentic Workflow Automation**  
