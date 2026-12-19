@@ -6,6 +6,8 @@ A payment bug moves out of scope. Completion jumps from 40% to 50%. Would you sh
 
 NexusFlow helps release managers compare proposed fixes against a Jira version before they change any tickets. Trace the blocker, choose a budget of one to three fixes, then export the assumptions behind the decision. A second person can review the actual snapshot.
 
+[Watch the 2-minute demo on YouTube](https://youtu.be/ehYogIkozKg) · Local UI with sample data and a simulated peer review.
+
 [Install and test in Jira](forge/REVIEW-GUIDE.md) · [Project story and Rovo entry](forge/SUBMISSION.md) · [Forge source and local setup](forge/README.md) · [Reproduce the demo checks](forge/release-demo.test.ts)
 
 The Codegeist app is in **`forge/`**. The original workflow project below is separate and is not required to run Release Guardian.
