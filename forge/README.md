@@ -2,6 +2,8 @@
 
 Open a Jira project, pick an unreleased version and inspect open critical issues and dependencies. Change an open issue to **Assume fixed** or **Defer**. A deferred payment fix still blocks checkout. Reset the preview to return to the original scope. Nothing writes to Jira.
 
+**Installing from Devpost?** Start with the [Jira setup and judge walkthrough](REVIEW-GUIDE.md). The local demo below has its own sample history. The installed app allows peer review only on the actual Jira snapshot.
+
 ## Try the sample locally
 
 From this directory with Node 24 run `npm ci`, `npm test`, then `npm run dev`. The offline v1.0.0 example starts at 40% with KAN-1 blocking KAN-2. Select Dependency chain for an additional hypothetical KAN-3 → KAN-1 link. Choose a blocker to inspect downstream impact.
@@ -14,9 +16,9 @@ Select Payments · 8 issues. Change Fix budget from 1 to 2 and compare the selec
 
 For up to 24 open tickets and 250 total tickets, NexusFlow compares every feasible nonempty set within the one-to-three-ticket budget. A ticket can be chosen only after its visible prerequisites have cleared. Rank by critical issues fixed, distinct tickets freed, blocking links cleared, then number of fixes. An issue freed during the sequence can be fixed later in the same sequence. Equivalent sets are explored once. Larger releases use a greedy next-step choice. The baseline is always the unchanged release. Manual assumptions never become evidence for a real approval.
 
-Run `npm test` to reproduce the planner oracle check. See [the review guide](REVIEW-GUIDE.md) for the demo, interview prompts and limits.
+Run `npm test` to reproduce the planner oracle check. See [the review guide](REVIEW-GUIDE.md) for the test setup, expected results and limits.
 
-## Two-minute demo
+## Offline demo only
 
 1. Defer KAN-1. Completion increases, but the prerequisite still blocks checkout.
 2. Request review. Verify approval is disabled and reject the preview.
